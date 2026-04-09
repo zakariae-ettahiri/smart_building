@@ -10,8 +10,8 @@
 <body>
 
     <div class="topbar">
-        <h1>Mes bâtiments</h1>
-        <a href="{% url 'accounts:operator_logout' %}">Déconnexion</a>
+        <h1>Dashboard Opérateur · Bâtiments</h1>
+        <a class="logout-btn" href="{% url 'accounts:operator_logout' %}">Déconnexion</a>
     </div>
 
     <div class="container">
@@ -20,21 +20,24 @@
         </div>
 
         <div class="section-title">
-            <h2>Bâtiments assignés</h2>
+            <div>
+                <h2>Bâtiments assignés</h2>
+                <p class="section-subtitle">Sélectionnez un bâtiment pour accéder à ses étages et pièces.</p>
+            </div>
         </div>
 
         {% if buildings %}
             <div class="grid">
                 {% for building in buildings %}
                     <a class="card-link" href="{% url 'building:operator_floors' building.id %}">
-                        <div class="card">
+                        <article class="card">
                             <h2>{{ building.name }}</h2>
                             <p class="meta"><strong>Adresse :</strong> {{ building.address }}</p>
                             <p class="meta"><strong>Créé par :</strong> {{ building.created_by.username }}</p>
                             {% if building.description %}
                                 <p class="meta"><strong>Description :</strong> {{ building.description }}</p>
                             {% endif %}
-                        </div>
+                        </article>
                     </a>
                 {% endfor %}
             </div>

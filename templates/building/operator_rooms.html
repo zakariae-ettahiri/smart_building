@@ -10,30 +10,35 @@
 <body>
 
     <div class="topbar">
-        <h1>Pièces - Étage {{ floor.number }}</h1>
-        <a href="{% url 'accounts:operator_logout' %}">Déconnexion</a>
+        <h1>Dashboard Opérateur · Pièces</h1>
+        <a class="logout-btn" href="{% url 'accounts:operator_logout' %}">Déconnexion</a>
     </div>
 
     <div class="container">
         <div class="breadcrumb">
-            <a href="{% url 'building:operator_buildings' %}">Buildings</a> ›
-            <a href="{% url 'building:operator_floors' building.id %}">Floors</a> ›
+            <a href="{% url 'building:operator_buildings' %}">Buildings</a>
+            <span>›</span>
+            <a href="{% url 'building:operator_floors' building.id %}">Floors</a>
+            <span>›</span>
             <span>Rooms</span>
         </div>
 
         <div class="section-title">
-            <h2>Pièces de l’étage</h2>
+            <div>
+                <h2>Pièces · Étage {{ floor.number }}</h2>
+                <p class="section-subtitle">Accédez aux capteurs de chaque pièce en un clic.</p>
+            </div>
         </div>
 
         {% if rooms %}
             <div class="grid">
                 {% for room in rooms %}
                     <a class="card-link" href="{% url 'sensors:operator_room_detail' room.id %}">
-                        <div class="card">
+                        <article class="card">
                             <h2>{{ room.name }}</h2>
                             <p class="meta"><strong>Type :</strong> {{ room.type }}</p>
                             <p class="meta"><strong>Étage :</strong> {{ floor.number }}</p>
-                        </div>
+                        </article>
                     </a>
                 {% endfor %}
             </div>

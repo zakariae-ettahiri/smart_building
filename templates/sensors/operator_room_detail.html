@@ -10,21 +10,27 @@
 <body>
 
     <div class="topbar">
-        <h1>Capteurs - {{ room.name }}</h1>
-        <a href="{% url 'accounts:operator_logout' %}">Déconnexion</a>
+        <h1>Dashboard Opérateur · Capteurs</h1>
+        <a class="logout-btn" href="{% url 'accounts:operator_logout' %}">Déconnexion</a>
     </div>
 
     <div class="container">
 
         <div class="breadcrumb">
-            <a href="{% url 'building:operator_buildings' %}">Buildings</a> ›
-            <a href="{% url 'building:operator_floors' building.id %}">Floors</a> ›
-            <a href="{% url 'building:operator_rooms' floor.id %}">Rooms</a> ›
+            <a href="{% url 'building:operator_buildings' %}">Buildings</a>
+            <span>›</span>
+            <a href="{% url 'building:operator_floors' building.id %}">Floors</a>
+            <span>›</span>
+            <a href="{% url 'building:operator_rooms' floor.id %}">Rooms</a>
+            <span>›</span>
             <span>{{ room.name }}</span>
         </div>
 
         <div class="section-title">
-            <h2>Capteurs de la pièce</h2>
+            <div>
+                <h2>Capteurs · {{ room.name }}</h2>
+                <p class="section-subtitle">Supervision en temps réel des mesures et statuts MQTT.</p>
+            </div>
             <span class="live-indicator">
                 <span class="live-indicator__dot"></span>
                 Temps réel · 3s
@@ -40,6 +46,21 @@
     </div>
 
     <script>
+        function sensorTypeClass(sensorType) {
+            if (!sensorType) return "sensor-value--default";
+            return "sensor-value--" + String(sensorType)
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-+|-+$/g, "");
+        }
+
+        function formatValue(value) {
+            if (value === null || value === undefined || Number.isNaN(Number(value))) {
+                return "--";
+            }
+            return Number(value).toFixed(2);
+        }
+
         function fetchRoomData() {
             fetch("{% url 'sensors:room_sensor_data_json' room.id %}")
                 .then(response => response.json())
@@ -56,49 +77,47 @@
                         return;
                     }
 
-                    data.forEach((sensor, index) => {
-                        const card = document.createElement("div");
+                    data.forEach(sensor => {
+                        const card = document.createElement("article");
                         card.classList.add("sensor-full-card");
-                        card.style.animationDelay = (index * 0.08) + "s";
 
-                        const statusClass = sensor.status === "active"
-                            ? "status-active"
-                            : "status-inactive";
-
-                        const valueDisplay = sensor.value !== null && sensor.value !== undefined
-                            ? Number(sensor.value).toFixed(2)
-                            : "--";
-
+                        const statusClass = sensor.status === "active" ? "status-active" : "status-inactive";
+                        const valueDisplay = formatValue(sensor.value);
                         const timestampDisplay = sensor.timestamp
                             ? new Date(sensor.timestamp).toLocaleString()
                             : "Aucune donnée";
+                        const sensorType = sensor.sensor_type || "Inconnu";
+                        const sensorCode = sensor.sensor_code || "N/A";
+                        const mqttTopic = sensor.mqtt_topic || "N/A";
+                        const valueClass = sensorTypeClass(sensor.sensor_type);
 
                         card.innerHTML = `
-                            <h3>${sensor.sensor_code}</h3>
-
-                            <div class="sensor-type-badge">
-                                ${sensor.sensor_type}
+                            <div class="sensor-top">
+                                <span class="sensor-code">${sensorCode}</span>
+                                <span class="sensor-type-badge">${sensorType}</span>
                             </div>
 
-                            <p class="meta">
-                                <strong>Status :</strong>
-                                <span class="${statusClass}">${sensor.status}</span>
-                            </p>
-
-                            <div class="live-value value-${sensor.sensor_type}">
-                                ${valueDisplay}
+                            <div class="sensor-row">
+                                <span class="sensor-row-label">Status</span>
+                                <span class="${statusClass}">${sensor.status || "unknown"}</span>
                             </div>
 
-                            <div class="card-divider"></div>
-
-                            <div class="topic-box">
-                                <strong>Topic :</strong><br>
-                                ${sensor.mqtt_topic}
+                            <div class="sensor-row">
+                                <span class="sensor-row-label">Valeur temps réel</span>
+                                <div class="sensor-value ${valueClass}">${valueDisplay}</div>
                             </div>
 
-                            <p class="timestamp">
-                                Dernière mise à jour : ${timestampDisplay}
-                            </p>
+                            <div class="sensor-row">
+                                <span class="sensor-row-label">MQTT Topic</span>
+                                <div class="topic-box">
+                                    <strong>mqtt_topic :</strong><br>${mqttTopic}
+                                </div>
+                            </div>
+
+                            <div class="sensor-row">
+                                <span class="sensor-row-label">Timestamp</span>
+                                <p class="timestamp">${timestampDisplay}</p>
+                            </div>
                         `;
 
                         container.appendChild(card);
