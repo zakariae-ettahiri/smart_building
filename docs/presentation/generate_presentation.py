@@ -1,4 +1,4 @@
-"""Generate a modern Smart Building PFE soutenance PowerPoint deck.
+"""Generate a premium PFE soutenance PowerPoint for Smart Building.
 
 Usage:
     pip install python-pptx
@@ -11,7 +11,7 @@ from pathlib import Path
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
-from pptx.enum.text import PP_ALIGN, MSO_AUTO_SIZE
+from pptx.enum.text import MSO_AUTO_SIZE, PP_ALIGN
 from pptx.util import Inches, Pt
 
 
@@ -23,20 +23,19 @@ TOTAL_SLIDES = 15
 SLIDE_W = Inches(13.333)
 SLIDE_H = Inches(7.5)
 
-NAVY = RGBColor(8, 35, 83)
-BLUE = RGBColor(11, 61, 145)
-SKY = RGBColor(47, 128, 237)
-ICE = RGBColor(232, 242, 255)
-PANEL = RGBColor(246, 248, 252)
-LINE = RGBColor(218, 226, 238)
-DARK = RGBColor(31, 41, 55)
-MUTED = RGBColor(100, 116, 139)
+NAVY = RGBColor(7, 32, 73)
+BLUE = RGBColor(14, 83, 170)
+CYAN = RGBColor(19, 184, 216)
+ORANGE = RGBColor(245, 130, 32)
+GREEN = RGBColor(34, 156, 95)
+INK = RGBColor(24, 33, 48)
+MUTED = RGBColor(97, 112, 132)
+PALE = RGBColor(246, 249, 253)
+PALE_BLUE = RGBColor(232, 244, 255)
+LINE = RGBColor(220, 228, 238)
 WHITE = RGBColor(255, 255, 255)
-SUCCESS = RGBColor(22, 163, 74)
-WARNING = RGBColor(245, 158, 11)
-DANGER = RGBColor(220, 38, 38)
 
-FONT_HEAD = "Aptos Display"
+FONT_TITLE = "Aptos Display"
 FONT_BODY = "Aptos"
 
 CAPTURES = {
@@ -49,48 +48,22 @@ CAPTURES = {
 }
 
 
-SLIDES = [
-    "Titre du projet",
-    "Contexte et besoin",
-    "Problématique",
-    "Objectifs du projet",
-    "Solution proposée",
-    "Architecture générale",
-    "Pipeline de données",
-    "Acteurs et rôles",
-    "Agents métier + ML",
-    "Détection d’anomalies",
-    "Forecasting",
-    "Implémentation technique",
-    "Interfaces réalisées",
-    "Résultats obtenus",
-    "Conclusion et perspectives",
-]
-
-
-def rgb(hex_value):
-    """Convert a hex color to an RGBColor."""
-    value = hex_value.lstrip("#")
-    return RGBColor(int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16))
-
-
 def set_background(slide, color=WHITE):
     fill = slide.background.fill
     fill.solid()
     fill.fore_color.rgb = color
 
 
-def set_shape_fill(shape, color, line_color=None, transparency=0):
+def solid(shape, color, line_color=None):
     shape.fill.solid()
     shape.fill.fore_color.rgb = color
-    shape.fill.transparency = transparency
     if line_color is None:
         shape.line.fill.background()
     else:
         shape.line.color.rgb = line_color
 
 
-def add_textbox(slide, text, left, top, width, height, size=18, color=DARK, bold=False, align=PP_ALIGN.LEFT):
+def add_text(slide, text, left, top, width, height, size=18, color=INK, bold=False, align=PP_ALIGN.LEFT):
     box = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
     frame = box.text_frame
     frame.clear()
@@ -100,386 +73,310 @@ def add_textbox(slide, text, left, top, width, height, size=18, color=DARK, bold
     paragraph.alignment = align
     run = paragraph.add_run()
     run.text = text
-    run.font.name = FONT_HEAD if bold else FONT_BODY
+    run.font.name = FONT_TITLE if bold else FONT_BODY
     run.font.size = Pt(size)
     run.font.bold = bold
     run.font.color.rgb = color
     return box
 
 
-def add_multiline_text(slide, lines, left, top, width, height, size=16, color=DARK, bullet=False):
+def add_lines(slide, lines, left, top, width, height, size=16, color=MUTED, gap=7):
     box = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
     frame = box.text_frame
     frame.clear()
     frame.word_wrap = True
-    for idx, line in enumerate(lines):
-        paragraph = frame.paragraphs[0] if idx == 0 else frame.add_paragraph()
+    for index, line in enumerate(lines[:4]):
+        paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
         paragraph.text = line
         paragraph.font.name = FONT_BODY
         paragraph.font.size = Pt(size)
         paragraph.font.color.rgb = color
-        paragraph.space_after = Pt(7)
-        if bullet:
-            paragraph.level = 0
+        paragraph.space_after = Pt(gap)
     return box
 
 
-def add_title(slide, title, subtitle=None):
-    add_textbox(slide, title, 0.72, 0.28, 10.2, 0.48, size=27, color=NAVY, bold=True)
-    accent = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.72), Inches(0.88), Inches(1.15), Inches(0.05))
-    set_shape_fill(accent, SKY)
-    if subtitle:
-        add_textbox(slide, subtitle, 0.72, 0.98, 9.7, 0.32, size=10.5, color=MUTED)
-
-
 def add_footer(slide, number):
-    line = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.72), Inches(7.03), Inches(11.88), Inches(0.01))
-    set_shape_fill(line, LINE)
-    add_textbox(slide, "Smart Building Monitoring System", 0.72, 7.08, 4.3, 0.22, size=8.5, color=MUTED)
-    add_textbox(slide, f"{number:02d}/{TOTAL_SLIDES:02d}", 11.78, 7.08, 0.8, 0.22, size=8.5, color=MUTED, align=PP_ALIGN.RIGHT)
+    add_text(slide, "Smart Building Monitoring System", 0.65, 7.08, 3.8, 0.22, size=8.5, color=MUTED)
+    add_text(slide, f"{number:02d}/{TOTAL_SLIDES:02d}", 12.0, 7.08, 0.65, 0.22, size=8.5, color=MUTED, align=PP_ALIGN.RIGHT)
 
 
-def add_slide_shell(prs, number, title, subtitle=None):
-    slide = prs.slides.add_slide(prs.slide_layouts[6])
-    set_background(slide)
-    side = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, Inches(0.18), SLIDE_H)
-    set_shape_fill(side, NAVY)
-    dot = slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(12.2), Inches(0.23), Inches(0.34), Inches(0.34))
-    set_shape_fill(dot, ICE, SKY)
-    add_title(slide, title, subtitle)
+def add_header(slide, number, title, kicker=None, accent=CYAN):
+    add_text(slide, f"{number:02d}", 0.62, 0.28, 0.42, 0.25, size=11, color=accent, bold=True)
+    add_text(slide, title, 1.04, 0.22, 9.8, 0.58, size=31, color=NAVY, bold=True)
+    line = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(1.05), Inches(0.92), Inches(1.25), Inches(0.045))
+    solid(line, accent)
+    if kicker:
+        add_text(slide, kicker, 1.05, 1.03, 8.6, 0.24, size=10.5, color=MUTED)
     add_footer(slide, number)
-    return slide
 
 
-def add_card(slide, left, top, width, height, fill=PANEL, line=LINE, radius=True):
-    shape_type = MSO_SHAPE.ROUNDED_RECTANGLE if radius else MSO_SHAPE.RECTANGLE
-    card = slide.shapes.add_shape(shape_type, Inches(left), Inches(top), Inches(width), Inches(height))
-    set_shape_fill(card, fill, line)
-    return card
+def add_frame(slide, left, top, width, height, fill=WHITE, line=LINE):
+    shape = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(left), Inches(top), Inches(width), Inches(height))
+    solid(shape, fill, line)
+    return shape
 
 
-def add_icon_card(slide, icon, title, text, left, top, width, height, accent=SKY):
-    add_card(slide, left, top, width, height)
-    circle = slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(left + 0.22), Inches(top + 0.25), Inches(0.58), Inches(0.58))
-    set_shape_fill(circle, accent)
-    add_textbox(slide, icon, left + 0.22, top + 0.34, 0.58, 0.22, size=14, color=WHITE, bold=True, align=PP_ALIGN.CENTER)
-    add_textbox(slide, title, left + 0.95, top + 0.22, width - 1.15, 0.30, size=15.5, color=NAVY, bold=True)
-    add_textbox(slide, text, left + 0.95, top + 0.63, width - 1.15, height - 0.76, size=11.5, color=MUTED)
-
-
-def add_metric_card(slide, value, label, left, top, width, accent=SKY):
-    add_card(slide, left, top, width, 1.05, fill=WHITE, line=LINE)
-    add_textbox(slide, value, left + 0.18, top + 0.16, width - 0.36, 0.34, size=21, color=accent, bold=True, align=PP_ALIGN.CENTER)
-    add_textbox(slide, label, left + 0.18, top + 0.58, width - 0.36, 0.26, size=9.5, color=MUTED, align=PP_ALIGN.CENTER)
-
-
-def add_tag(slide, label, left, top, width, color=ICE, text_color=BLUE):
-    tag = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(left), Inches(top), Inches(width), Inches(0.34))
-    set_shape_fill(tag, color, color)
-    add_textbox(slide, label, left + 0.08, top + 0.07, width - 0.16, 0.16, size=8.8, color=text_color, bold=True, align=PP_ALIGN.CENTER)
-
-
-def add_arrow(slide, left, top, width, height, color=SKY):
-    arrow = slide.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(left), Inches(top), Inches(width), Inches(height))
-    set_shape_fill(arrow, color, color)
-    return arrow
-
-
-def add_step(slide, number, title, caption, left, top, width=1.95, color=SKY):
-    add_card(slide, left, top, width, 1.18, fill=WHITE, line=LINE)
-    circle = slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(left + 0.13), Inches(top + 0.16), Inches(0.38), Inches(0.38))
-    set_shape_fill(circle, color)
-    add_textbox(slide, str(number), left + 0.13, top + 0.22, 0.38, 0.13, size=8.5, color=WHITE, bold=True, align=PP_ALIGN.CENTER)
-    add_textbox(slide, title, left + 0.6, top + 0.15, width - 0.72, 0.22, size=10.8, color=NAVY, bold=True)
-    add_textbox(slide, caption, left + 0.17, top + 0.58, width - 0.34, 0.35, size=8.6, color=MUTED, align=PP_ALIGN.CENTER)
-
-
-def add_image_frame(slide, path, label, left, top, width, height, caption=None):
-    add_card(slide, left, top, width, height, fill=WHITE, line=LINE)
-    inner_left = left + 0.10
-    inner_top = top + 0.10
-    inner_width = width - 0.20
-    inner_height = height - 0.20
-    if caption:
-        inner_height -= 0.34
+def add_image(slide, key, label, left, top, width, height, caption=None):
+    add_frame(slide, left, top, width, height, WHITE, LINE)
+    pad = 0.08
+    caption_h = 0.28 if caption else 0
+    image_left = left + pad
+    image_top = top + pad
+    image_width = width - 2 * pad
+    image_height = height - 2 * pad - caption_h
+    path = CAPTURES[key]
     if path.exists():
-        slide.shapes.add_picture(str(path), Inches(inner_left), Inches(inner_top), width=Inches(inner_width), height=Inches(inner_height))
+        slide.shapes.add_picture(str(path), Inches(image_left), Inches(image_top), width=Inches(image_width), height=Inches(image_height))
     else:
-        add_missing_capture(slide, label, inner_left, inner_top, inner_width, inner_height)
+        add_placeholder(slide, label, image_left, image_top, image_width, image_height)
     if caption:
-        add_textbox(slide, caption, left + 0.20, top + height - 0.32, width - 0.40, 0.16, size=8.5, color=MUTED, align=PP_ALIGN.CENTER)
+        add_text(slide, caption, left + 0.18, top + height - 0.26, width - 0.36, 0.15, size=8.5, color=MUTED, align=PP_ALIGN.CENTER)
 
 
-def add_missing_capture(slide, label, left, top, width, height):
+def add_placeholder(slide, label, left, top, width, height):
     box = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(left), Inches(top), Inches(width), Inches(height))
-    set_shape_fill(box, ICE, SKY)
-    add_textbox(slide, "Capture manquante", left + 0.2, top + height / 2 - 0.23, width - 0.4, 0.20, size=15, color=BLUE, bold=True, align=PP_ALIGN.CENTER)
-    add_textbox(slide, label, left + 0.2, top + height / 2 + 0.06, width - 0.4, 0.20, size=9.5, color=MUTED, align=PP_ALIGN.CENTER)
+    solid(box, PALE_BLUE, CYAN)
+    add_text(slide, "Capture manquante", left + 0.25, top + height / 2 - 0.22, width - 0.5, 0.18, size=15, color=NAVY, bold=True, align=PP_ALIGN.CENTER)
+    add_text(slide, label, left + 0.25, top + height / 2 + 0.05, width - 0.5, 0.18, size=9, color=MUTED, align=PP_ALIGN.CENTER)
 
 
-def add_title_slide(prs):
+def add_pill(slide, text, left, top, width, color=PALE_BLUE, text_color=NAVY):
+    shape = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(left), Inches(top), Inches(width), Inches(0.34))
+    solid(shape, color, color)
+    add_text(slide, text, left + 0.08, top + 0.065, width - 0.16, 0.14, size=8.8, color=text_color, bold=True, align=PP_ALIGN.CENTER)
+
+
+def add_big_number(slide, value, label, left, top, accent=CYAN):
+    add_text(slide, value, left, top, 1.65, 0.36, size=26, color=accent, bold=True, align=PP_ALIGN.CENTER)
+    add_text(slide, label, left - 0.12, top + 0.45, 1.9, 0.24, size=9.2, color=MUTED, align=PP_ALIGN.CENTER)
+
+
+def add_arrow(slide, left, top, width, height, color=CYAN):
+    arrow = slide.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(left), Inches(top), Inches(width), Inches(height))
+    solid(arrow, color, color)
+
+
+def add_vertical_marker(slide, left, top, height, color=CYAN):
+    marker = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(left), Inches(top), Inches(0.06), Inches(height))
+    solid(marker, color)
+
+
+def slide_title(prs):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
-    set_background(slide, NAVY)
+    set_background(slide, PALE)
 
-    panel = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(3.15), SLIDE_H)
-    set_shape_fill(panel, BLUE)
-    ribbon = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.36), Inches(0.48), Inches(0.08), Inches(6.55))
-    set_shape_fill(ribbon, SKY)
-    glow = slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(8.9), Inches(-1.25), Inches(4.3), Inches(4.3))
-    set_shape_fill(glow, rgb("#1D4ED8"), rgb("#1D4ED8"), transparency=38)
-    glow2 = slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(10.8), Inches(4.6), Inches(2.7), Inches(2.7))
-    set_shape_fill(glow2, rgb("#38BDF8"), rgb("#38BDF8"), transparency=42)
+    left_band = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, Inches(3.25), SLIDE_H)
+    solid(left_band, NAVY)
+    cyan_bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(3.25), 0, Inches(0.09), SLIDE_H)
+    solid(cyan_bar, CYAN)
+    circle = slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(0.64), Inches(0.58), Inches(1.04), Inches(1.04))
+    solid(circle, CYAN, CYAN)
+    add_text(slide, "SB", 0.64, 0.89, 1.04, 0.2, size=19, color=WHITE, bold=True, align=PP_ALIGN.CENTER)
+    add_text(slide, "PFE\n2026", 0.72, 6.2, 1.1, 0.42, size=13, color=WHITE, bold=True)
 
-    add_textbox(slide, "Projet de Fin d’Études", 0.62, 0.62, 2.15, 0.24, size=10, color=ICE, bold=True)
-    add_textbox(slide, "Smart Building\nMonitoring System", 3.75, 1.55, 7.9, 1.25, size=43, color=WHITE, bold=True)
-    add_textbox(slide, "Plateforme data-driven de supervision intelligente des bâtiments", 3.78, 3.10, 7.55, 0.32, size=18, color=ICE)
+    add_text(slide, "Smart Building", 4.05, 1.55, 7.8, 0.62, size=42, color=NAVY, bold=True)
+    add_text(slide, "Monitoring System", 4.05, 2.18, 7.8, 0.62, size=42, color=BLUE, bold=True)
+    add_text(slide, "Plateforme data-driven de monitoring intelligent des bâtiments", 4.08, 3.05, 7.3, 0.28, size=17, color=MUTED)
 
-    add_card(slide, 3.78, 4.05, 7.8, 1.25, fill=rgb("#123B78"), line=rgb("#345C9E"))
-    add_textbox(
-        slide,
-        "Collecter via MQTT • Stocker en séries temporelles • Analyser par agents métier et ML • Présenter simplement à l’opérateur",
-        4.05,
-        4.38,
-        7.2,
-        0.40,
-        size=14.2,
-        color=WHITE,
-        bold=True,
-        align=PP_ALIGN.CENTER,
-    )
-    for idx, label in enumerate(["MQTT", "TimescaleDB", "Agents", "ML", "Dashboard"]):
-        add_tag(slide, label, 3.82 + idx * 1.22, 5.74, 1.02, color=ICE, text_color=BLUE)
+    add_frame(slide, 4.08, 4.08, 7.75, 1.04, WHITE, LINE)
+    add_text(slide, "Collecter • Stocker • Analyser • Alerter • Prévoir", 4.28, 4.39, 7.35, 0.28, size=18, color=NAVY, bold=True, align=PP_ALIGN.CENTER)
+    add_pill(slide, "MQTT", 4.12, 5.62, 0.82, CYAN, WHITE)
+    add_pill(slide, "TimescaleDB", 5.12, 5.62, 1.25, PALE_BLUE, NAVY)
+    add_pill(slide, "Agents métier", 6.56, 5.62, 1.30, PALE_BLUE, NAVY)
+    add_pill(slide, "Machine Learning", 8.05, 5.62, 1.55, ORANGE, WHITE)
+    add_pill(slide, "Dashboard", 9.78, 5.62, 1.05, PALE_BLUE, NAVY)
     add_footer(slide, 1)
 
 
-def add_context_slide(prs):
-    slide = add_slide_shell(prs, 2, "Contexte et besoin", "Pourquoi une supervision intelligente des bâtiments ?")
-    add_icon_card(slide, "IoT", "Capteurs omniprésents", "Température, humidité, CO₂, mouvement, lumière et eau produisent des flux continus.", 0.78, 1.62, 3.85, 1.75, SKY)
-    add_icon_card(slide, "24/7", "Monitoring continu", "Les opérateurs doivent repérer rapidement les situations critiques ou inhabituelles.", 4.78, 1.62, 3.85, 1.75, BLUE)
-    add_icon_card(slide, "AI", "Aide à la décision", "Les données brutes doivent devenir des alertes, anomalies et prévisions exploitables.", 8.78, 1.62, 3.85, 1.75, NAVY)
-    add_metric_card(slide, "Temps réel", "Acquisition et supervision", 1.08, 4.35, 2.25, SKY)
-    add_metric_card(slide, "Data-driven", "Décision guidée par données", 3.75, 4.35, 2.25, BLUE)
-    add_metric_card(slide, "Simple", "Interface opérateur", 6.42, 4.35, 2.25, NAVY)
-    add_metric_card(slide, "Préventif", "Détection & anticipation", 9.09, 4.35, 2.25, SUCCESS)
+def slide_context(prs):
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    set_background(slide)
+    add_header(slide, 2, "Contexte : pourquoi Smart Building ?", "Des bâtiments instrumentés qui produisent des flux continus.")
+    add_text(slide, "Le besoin", 0.95, 1.75, 2.2, 0.35, size=22, color=NAVY, bold=True)
+    add_lines(slide, ["Superviser en temps réel", "Comprendre rapidement l’état du bâtiment", "Passer de la donnée brute à l’action"], 0.98, 2.45, 4.15, 1.15, size=18, color=INK, gap=9)
+    add_big_number(slide, "24/7", "monitoring", 1.0, 5.05, CYAN)
+    add_big_number(slide, "IoT", "capteurs", 3.0, 5.05, BLUE)
+    add_big_number(slide, "ML", "analyse", 5.0, 5.05, ORANGE)
+    visual = slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(7.45), Inches(1.75), Inches(3.35), Inches(3.35))
+    solid(visual, PALE_BLUE, PALE_BLUE)
+    add_text(slide, "Bâtiment\nintelligent", 8.05, 2.86, 2.2, 0.45, size=24, color=NAVY, bold=True, align=PP_ALIGN.CENTER)
+    for x, y, label in [(7.0, 1.9, "T°"), (10.68, 2.0, "CO₂"), (7.35, 5.0, "Lux"), (10.35, 4.85, "Eau")]:
+        node = slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(x), Inches(y), Inches(0.7), Inches(0.7))
+        solid(node, WHITE, CYAN)
+        add_text(slide, label, x, y + 0.23, 0.7, 0.16, size=10.5, color=NAVY, bold=True, align=PP_ALIGN.CENTER)
 
 
-def add_problem_slide(prs):
-    slide = add_slide_shell(prs, 3, "Problématique", "Transformer des flux IoT hétérogènes en décisions opérationnelles.")
+def slide_problem(prs):
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    set_background(slide, PALE)
+    add_header(slide, 3, "Problématique", "Les limites du monitoring classique dans un bâtiment connecté.", ORANGE)
     problems = [
-        ("01", "Hétérogénéité", "Unités, types de capteurs et formats différents"),
-        ("02", "Volume", "Mesures continues et séries temporelles"),
-        ("03", "Réactivité", "Risque de détection tardive des anomalies"),
-        ("04", "Lisibilité", "Besoin d’une interface non technique"),
+        ("Données dispersées", "formats, unités et fréquences différentes"),
+        ("Réaction tardive", "alertes difficiles à prioriser"),
+        ("Peu d’anticipation", "absence de prévision exploitable"),
+        ("Interface technique", "lecture lente pour l’opérateur"),
     ]
-    for idx, (num, title, caption) in enumerate(problems):
-        left = 0.92 + idx * 3.0
-        add_card(slide, left, 1.65, 2.55, 3.65, fill=WHITE, line=LINE)
-        add_textbox(slide, num, left + 0.24, 1.95, 0.7, 0.38, size=18, color=SKY, bold=True)
-        add_textbox(slide, title, left + 0.24, 2.63, 2.0, 0.28, size=17, color=NAVY, bold=True)
-        add_textbox(slide, caption, left + 0.24, 3.15, 2.05, 0.85, size=12.5, color=MUTED)
-        add_tag(slide, "à résoudre", left + 0.24, 4.55, 1.05, color=ICE, text_color=BLUE)
-    add_arrow(slide, 5.55, 5.85, 2.15, 0.36, SKY)
-    add_textbox(slide, "Question clé : comment superviser, détecter et anticiper simplement ?", 3.08, 6.20, 7.5, 0.22, size=13.2, color=NAVY, bold=True, align=PP_ALIGN.CENTER)
+    for index, (title, text) in enumerate(problems):
+        y = 1.72 + index * 1.05
+        add_vertical_marker(slide, 0.95, y + 0.04, 0.58, ORANGE if index == 1 else CYAN)
+        add_text(slide, title, 1.16, y, 3.1, 0.24, size=18, color=NAVY, bold=True)
+        add_text(slide, text, 1.16, y + 0.34, 4.1, 0.18, size=12.5, color=MUTED)
+    add_frame(slide, 6.55, 1.65, 5.2, 3.95, WHITE, LINE)
+    add_text(slide, "Question de soutenance", 6.95, 2.05, 3.0, 0.26, size=15, color=ORANGE, bold=True)
+    add_text(slide, "Comment transformer des flux IoT continus en supervision intelligente, simple et exploitable ?", 6.95, 2.78, 4.25, 0.82, size=24, color=NAVY, bold=True)
+    add_arrow(slide, 8.0, 4.62, 1.6, 0.32, ORANGE)
 
 
-def add_objectives_slide(prs):
-    slide = add_slide_shell(prs, 4, "Objectifs du projet", "Une chaîne complète de la donnée capteur à la décision.")
-    objectives = [
-        ("Collecter", "MQTT + sensor_code"),
-        ("Structurer", "Bâtiment → étage → salle → capteur"),
-        ("Fiabiliser", "Normalisation + validation"),
-        ("Analyser", "Agents métier + Machine Learning"),
-        ("Présenter", "Dashboard opérateur"),
-    ]
-    for idx, (title, caption) in enumerate(objectives):
-        left = 0.72 + idx * 2.47
-        add_step(slide, idx + 1, title, caption, left, 2.0, width=2.0, color=[SKY, BLUE, NAVY, SUCCESS, WARNING][idx])
-        if idx < len(objectives) - 1:
-            add_arrow(slide, left + 1.92, 2.39, 0.46, 0.18, ICE)
-    add_card(slide, 1.25, 4.45, 10.85, 1.16, fill=ICE, line=rgb("#BFDBFE"))
-    add_textbox(slide, "Objectif final", 1.55, 4.67, 1.65, 0.22, size=11, color=BLUE, bold=True)
-    add_textbox(slide, "Passer d’un monitoring descriptif à une supervision intelligente, exploitable et anticipative.", 3.0, 4.61, 8.65, 0.34, size=17, color=NAVY, bold=True)
+def slide_objectives(prs):
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    set_background(slide)
+    add_header(slide, 4, "Objectifs du projet", "Construire une chaîne complète de la donnée à la décision.")
+    stages = [("Collecter", "MQTT"), ("Organiser", "Bâtiment / salle / capteur"), ("Fiabiliser", "Normaliser + valider"), ("Analyser", "Agents + ML"), ("Présenter", "Interface opérateur")]
+    x = 0.85
+    for index, (title, sub) in enumerate(stages):
+        add_text(slide, f"0{index + 1}", x, 2.1, 0.55, 0.22, size=13, color=CYAN, bold=True)
+        add_text(slide, title, x, 2.55, 1.75, 0.28, size=20, color=NAVY, bold=True)
+        add_text(slide, sub, x, 3.05, 1.72, 0.35, size=11.5, color=MUTED)
+        if index < 4:
+            add_arrow(slide, x + 1.65, 2.72, 0.45, 0.16, PALE_BLUE)
+        x += 2.43
+    band = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.0), Inches(5.28), SLIDE_W, Inches(0.9))
+    solid(band, NAVY)
+    add_text(slide, "Objectif final : une supervision intelligente, visuelle et orientée décision.", 1.35, 5.58, 10.6, 0.25, size=18, color=WHITE, bold=True, align=PP_ALIGN.CENTER)
 
 
-def add_solution_slide(prs):
-    slide = add_slide_shell(prs, 5, "Solution proposée", "Une plateforme data-driven centrée sur l’opérateur.")
-    add_card(slide, 0.9, 1.45, 3.45, 4.65, fill=WHITE, line=LINE)
-    add_textbox(slide, "Données", 1.18, 1.83, 1.4, 0.25, size=17, color=NAVY, bold=True)
-    add_multiline_text(slide, ["MQTT", "Normalisation", "Validation", "Séries temporelles"], 1.2, 2.35, 2.6, 1.6, size=13, color=MUTED)
-    add_card(slide, 4.95, 1.45, 3.45, 4.65, fill=ICE, line=rgb("#BFDBFE"))
-    add_textbox(slide, "Intelligence", 5.23, 1.83, 1.9, 0.25, size=17, color=NAVY, bold=True)
-    add_multiline_text(slide, ["Agents métier", "Anomalies ML", "Forecasting +1h", "Alertes"], 5.25, 2.35, 2.6, 1.6, size=13, color=MUTED)
-    add_card(slide, 9.0, 1.45, 3.45, 4.65, fill=WHITE, line=LINE)
-    add_textbox(slide, "Interface", 9.28, 1.83, 1.6, 0.25, size=17, color=NAVY, bold=True)
-    add_multiline_text(slide, ["Dashboard", "Détail salle", "Alertes visibles", "Prévisions à la demande"], 9.3, 2.35, 2.65, 1.6, size=13, color=MUTED)
-    add_arrow(slide, 4.35, 3.45, 0.55, 0.28, SKY)
-    add_arrow(slide, 8.42, 3.45, 0.55, 0.28, SKY)
+def slide_solution(prs):
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    set_background(slide, PALE)
+    add_header(slide, 5, "Solution proposée", "Trois piliers pour rendre le bâtiment exploitable.")
+    pillars = [("IoT", "collecte MQTT", CYAN), ("Data", "stockage temporel", BLUE), ("Intelligence", "agents métier + ML", ORANGE)]
+    for i, (title, desc, color) in enumerate(pillars):
+        x = 1.2 + i * 3.85
+        shape = slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(x), Inches(1.7), Inches(2.25), Inches(2.25))
+        solid(shape, color, color)
+        add_text(slide, title, x, 2.48, 2.25, 0.30, size=25, color=WHITE, bold=True, align=PP_ALIGN.CENTER)
+        add_text(slide, desc, x - 0.25, 4.25, 2.75, 0.28, size=15, color=NAVY, bold=True, align=PP_ALIGN.CENTER)
+        if i < 2:
+            add_arrow(slide, x + 2.43, 2.68, 0.75, 0.24, LINE)
+    add_text(slide, "Résultat : des alertes, anomalies et prévisions compréhensibles par l’opérateur.", 2.0, 5.72, 9.4, 0.25, size=17, color=MUTED, align=PP_ALIGN.CENTER)
 
 
-def add_architecture_slide(prs):
-    slide = add_slide_shell(prs, 6, "Architecture générale", "Vue logique : acquisition, stockage, intelligence et supervision.")
-    layers = [
-        ("Simulateurs capteurs", "Temp. • Humidité • CO₂ • Motion • Eau", 0.72, 1.55, 2.25, SKY),
-        ("Broker MQTT", "Mosquitto", 3.24, 1.55, 1.75, BLUE),
-        ("Django", "Client MQTT + Backend", 5.28, 1.55, 1.95, NAVY),
-        ("PostgreSQL", "TimescaleDB", 7.55, 1.55, 1.85, SUCCESS),
-        ("Intelligence", "Agents + ML", 9.72, 1.55, 1.6, WARNING),
-        ("Opérateur", "Dashboard", 11.55, 1.55, 1.25, DANGER),
-    ]
-    for idx, (title, caption, left, top, width, color) in enumerate(layers):
-        add_step(slide, idx + 1, title, caption, left, top, width=width, color=color)
-        if idx < len(layers) - 1:
-            add_arrow(slide, left + width + 0.07, top + 0.43, 0.34, 0.18, ICE)
-    add_image_frame(slide, CAPTURES["architecture"], "architecture_générale.png", 1.0, 3.15, 11.35, 3.35, caption="Capture d’architecture générale du projet")
+def slide_architecture(prs):
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    set_background(slide)
+    add_header(slide, 6, "Architecture générale", "Vue globale du système implémenté.")
+    add_image(slide, "architecture", "architecture_générale.png", 0.72, 1.28, 11.9, 5.45)
 
 
-def add_pipeline_slide(prs):
-    slide = add_slide_shell(prs, 7, "Pipeline de données", "Du message MQTT à la valeur exploitable dans le dashboard.")
-    steps = [
-        ("MQTT", "Réception"),
-        ("Sensor", "Identification"),
-        ("Norm.", "Unités"),
-        ("Valid.", "Seuils"),
-        ("DB", "Stockage"),
-        ("Agents", "Alertes"),
-        ("ML", "Anomalies"),
-    ]
-    for idx, (title, caption) in enumerate(steps):
-        left = 0.62 + idx * 1.82
-        add_step(slide, idx + 1, title, caption, left, 1.46, width=1.34, color=[SKY, BLUE, NAVY, SUCCESS, WARNING, DANGER, rgb("#7C3AED")][idx])
-        if idx < len(steps) - 1:
-            add_arrow(slide, left + 1.35, 1.91, 0.32, 0.16, ICE)
-    add_image_frame(slide, CAPTURES["pipeline"], "pipeline_donnees.png", 1.15, 3.05, 11.05, 3.42, caption="Pipeline de traitement : collecte, nettoyage, stockage, analyse et restitution")
+def slide_pipeline(prs):
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    set_background(slide)
+    add_header(slide, 7, "Pipeline de données", "Du message capteur à l’information exploitable.", CYAN)
+    add_image(slide, "pipeline", "pipeline_donnees.png", 0.72, 1.28, 11.9, 5.45)
 
 
-def add_roles_slide(prs):
-    slide = add_slide_shell(prs, 8, "Acteurs et rôles", "Deux profils pour séparer configuration et exploitation.")
-    add_card(slide, 1.15, 1.65, 5.05, 4.55, fill=WHITE, line=LINE)
-    add_textbox(slide, "Administrateur", 1.55, 2.0, 2.0, 0.28, size=20, color=NAVY, bold=True)
-    add_multiline_text(slide, ["Utilisateurs & rôles", "Bâtiments, étages, salles", "Capteurs & seuils", "Affectation opérateurs"], 1.55, 2.72, 3.7, 1.55, size=14, color=MUTED)
-    add_tag(slide, "Configure", 1.55, 5.25, 1.25, color=ICE, text_color=BLUE)
-
-    add_card(slide, 7.15, 1.65, 5.05, 4.55, fill=ICE, line=rgb("#BFDBFE"))
-    add_textbox(slide, "Opérateur", 7.55, 2.0, 1.55, 0.28, size=20, color=NAVY, bold=True)
-    add_multiline_text(slide, ["Bâtiments affectés", "Salles & capteurs", "Alertes & anomalies", "Prévisions à la demande"], 7.55, 2.72, 3.8, 1.55, size=14, color=MUTED)
-    add_tag(slide, "Supervise", 7.55, 5.25, 1.25, color=WHITE, text_color=BLUE)
-    add_arrow(slide, 6.32, 3.52, 0.6, 0.26, SKY)
-
-
-def add_agents_slide(prs):
-    slide = add_slide_shell(prs, 9, "Module intelligent : agents métier + ML", "Règles métier contextualisées et apprentissage automatique.")
-    agents = [
-        ("Confort", "Température & humidité", SKY),
-        ("Air", "CO₂ élevé", BLUE),
-        ("Sécurité", "Mouvement nocturne", DANGER),
-        ("Énergie", "Gaspillage sans présence", WARNING),
-        ("Eau", "Fuite possible", SUCCESS),
-    ]
-    for idx, (title, caption, color) in enumerate(agents):
-        left = 0.9 + (idx % 3) * 4.05
-        top = 1.55 + (idx // 3) * 1.7
-        add_icon_card(slide, title[0], title, caption, left, top, 3.45, 1.28, color)
-    add_card(slide, 5.0, 4.95, 3.45, 1.0, fill=NAVY, line=NAVY)
-    add_textbox(slide, "ML", 5.25, 5.17, 0.75, 0.24, size=17, color=WHITE, bold=True)
-    add_textbox(slide, "Anomalies + Forecasting", 6.0, 5.17, 2.05, 0.24, size=12.5, color=ICE, bold=True)
-    add_arrow(slide, 4.4, 5.28, 0.45, 0.18, ICE)
-    add_arrow(slide, 8.58, 5.28, 0.45, 0.18, ICE)
+def slide_functional_model(prs):
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    set_background(slide, PALE)
+    add_header(slide, 8, "Modèle fonctionnel", "Deux profils : configuration et exploitation.")
+    add_text(slide, "Administrateur", 1.15, 1.78, 4.0, 0.35, size=25, color=NAVY, bold=True)
+    add_lines(slide, ["Gère les utilisateurs", "Configure bâtiments / salles", "Déclare les capteurs", "Affecte les opérateurs"], 1.18, 2.55, 3.85, 1.35, size=16, color=INK)
+    add_arrow(slide, 5.65, 3.15, 1.2, 0.30, CYAN)
+    add_text(slide, "Opérateur", 7.15, 1.78, 4.0, 0.35, size=25, color=BLUE, bold=True)
+    add_lines(slide, ["Visualise les bâtiments affectés", "Suit salles et capteurs", "Consulte alertes / anomalies", "Lance les prévisions"], 7.18, 2.55, 3.95, 1.35, size=16, color=INK)
+    add_frame(slide, 2.55, 5.1, 8.2, 0.75, WHITE, LINE)
+    add_text(slide, "Séparation claire entre paramétrage et supervision quotidienne.", 2.85, 5.34, 7.6, 0.18, size=15, color=NAVY, bold=True, align=PP_ALIGN.CENTER)
 
 
-def add_anomaly_slide(prs):
-    slide = add_slide_shell(prs, 10, "Détection d’anomalies", "Choix retenu : One-Class SVM pour apprendre le comportement normal.")
-    add_card(slide, 0.85, 1.52, 4.2, 4.65, fill=WHITE, line=LINE)
-    add_textbox(slide, "Modèles testés", 1.15, 1.85, 1.75, 0.24, size=16, color=NAVY, bold=True)
-    for idx, label in enumerate(["Isolation Forest", "Local Outlier Factor", "One-Class SVM"]):
-        color = SUCCESS if label == "One-Class SVM" else ICE
-        text_color = WHITE if label == "One-Class SVM" else BLUE
-        add_tag(slide, label, 1.15, 2.42 + idx * 0.58, 2.25, color=color, text_color=text_color)
-    add_textbox(slide, "Pourquoi ce choix ?", 1.15, 4.35, 1.9, 0.20, size=13.5, color=NAVY, bold=True)
-    add_multiline_text(slide, ["Apprentissage du normal", "Adapté aux séries capteurs", "Score exploitable côté interface"], 1.15, 4.78, 3.0, 0.9, size=11.5, color=MUTED)
-    add_image_frame(slide, CAPTURES["anomaly"], "affiche_anomaly.png", 5.55, 1.52, 6.65, 4.65, caption="Affichage opérateur des anomalies détectées")
+def slide_agents(prs):
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    set_background(slide)
+    add_header(slide, 9, "Agents métier", "Des règles explicites pour transformer les mesures en alertes.", ORANGE)
+    rules = [("Confort", "température / humidité"), ("Air", "CO₂ élevé"), ("Sécurité", "mouvement la nuit"), ("Énergie", "gaspillage sans présence"), ("Eau", "débit continu"), ("Lumière", "luminosité anormale")]
+    for i, (name, desc) in enumerate(rules):
+        x = 1.05 + (i % 3) * 4.0
+        y = 1.7 + (i // 3) * 1.75
+        add_text(slide, name, x, y, 2.3, 0.30, size=21, color=NAVY, bold=True)
+        add_vertical_marker(slide, x - 0.18, y + 0.02, 0.65, ORANGE if i in [2, 3, 4] else CYAN)
+        add_text(slide, desc, x, y + 0.48, 2.55, 0.22, size=12.5, color=MUTED)
+    add_frame(slide, 2.15, 5.55, 9.0, 0.58, NAVY, NAVY)
+    add_text(slide, "Les agents ajoutent le contexte métier avant l’analyse Machine Learning.", 2.45, 5.75, 8.4, 0.15, size=13.5, color=WHITE, bold=True, align=PP_ALIGN.CENTER)
 
 
-def add_forecast_slide(prs):
-    slide = add_slide_shell(prs, 11, "Forecasting", "Prévision +1h pour aider l’opérateur à anticiper.")
-    add_image_frame(slide, CAPTURES["forecast"], "result_forcast.png", 0.85, 1.48, 6.55, 4.72, caption="Résultat de forecasting depuis l’interface")
-    add_card(slide, 7.85, 1.48, 4.35, 4.72, fill=ICE, line=rgb("#BFDBFE"))
-    add_textbox(slide, "Linear Regression", 8.15, 1.88, 2.4, 0.28, size=19, color=NAVY, bold=True)
-    add_metric_card(slide, "+1h", "Horizon de prédiction", 8.2, 2.55, 1.55, BLUE)
-    add_metric_card(slide, "5s", "Régularisation", 10.05, 2.55, 1.55, SKY)
-    add_multiline_text(slide, ["Variables cibles : température, humidité, CO₂", "Features : contexte salle + lags temporels", "Déclenchement : bouton opérateur"], 8.2, 4.1, 3.35, 1.05, size=11.5, color=MUTED)
+def slide_anomaly(prs):
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    set_background(slide, PALE)
+    add_header(slide, 10, "Détection d’anomalies", "One-Class SVM pour apprendre le comportement normal.", ORANGE)
+    add_image(slide, "anomaly", "affiche_anomaly.png", 5.55, 1.35, 6.65, 4.95)
+    add_text(slide, "Choix ML", 0.95, 1.75, 2.0, 0.28, size=24, color=NAVY, bold=True)
+    add_lines(slide, ["Modèle retenu : One-Class SVM", "Variables : température, humidité, CO₂", "Score et statut affichés côté opérateur"], 0.98, 2.55, 3.9, 1.1, size=16, color=INK)
+    add_pill(slide, "Anomalie", 1.0, 4.55, 1.1, ORANGE, WHITE)
+    add_pill(slide, "Score", 2.28, 4.55, 0.85, PALE_BLUE, NAVY)
+    add_pill(slide, "Capteur", 3.30, 4.55, 1.0, PALE_BLUE, NAVY)
 
 
-def add_technical_slide(prs):
-    slide = add_slide_shell(prs, 12, "Implémentation technique", "Stack applicative, IoT, données et intelligence.")
-    tech_groups = [
-        ("Backend", ["Django", "Django ORM", "Templates"], SKY),
-        ("IoT", ["MQTT", "Mosquitto", "Paho"], BLUE),
-        ("Données", ["PostgreSQL", "TimescaleDB"], SUCCESS),
-        ("Async", ["Redis", "Celery", "Celery Beat"], WARNING),
-        ("ML", ["Scikit-learn", "Pandas", "NumPy", "Joblib"], NAVY),
-    ]
-    for idx, (title, items, color) in enumerate(tech_groups):
-        left = 0.88 + (idx % 3) * 4.0
-        top = 1.5 + (idx // 3) * 2.0
-        add_card(slide, left, top, 3.35, 1.55, fill=WHITE if idx % 2 == 0 else ICE, line=LINE)
-        add_textbox(slide, title, left + 0.22, top + 0.22, 1.45, 0.22, size=15, color=color, bold=True)
-        x = left + 0.22
-        y = top + 0.68
-        for item in items:
-            add_tag(slide, item, x, y, min(1.25, 0.44 + len(item) * 0.065), color=rgb("#EEF2FF"), text_color=NAVY)
-            x += min(1.35, 0.54 + len(item) * 0.065)
-            if x > left + 2.15:
-                x = left + 0.22
-                y += 0.43
+def slide_forecast(prs):
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    set_background(slide)
+    add_header(slide, 11, "Forecasting", "Prévoir les valeurs futures pour agir avant le problème.")
+    add_image(slide, "forecast", "result_forcast.png", 0.82, 1.35, 7.25, 4.95)
+    add_text(slide, "Prévision +1h", 8.55, 1.75, 2.7, 0.32, size=25, color=NAVY, bold=True)
+    add_lines(slide, ["Modèle retenu : Linear Regression", "Cibles : température, humidité, CO₂", "Lags temporels + contexte salle"], 8.58, 2.6, 3.45, 1.05, size=16, color=INK)
+    add_big_number(slide, "+1h", "horizon", 8.65, 4.82, ORANGE)
+    add_big_number(slide, "5s", "pas temporel", 10.45, 4.82, CYAN)
 
 
-def add_interfaces_slide(prs):
-    slide = add_slide_shell(prs, 13, "Interfaces réalisées", "Des écrans orientés exploitation, lisibles et actionnables.")
-    add_image_frame(slide, CAPTURES["dashboard"], "dashbord_building.png", 0.75, 1.42, 5.9, 3.55, caption="Dashboard bâtiment")
-    add_image_frame(slide, CAPTURES["room"], "room_details_capteur.png", 6.85, 1.42, 5.9, 3.55, caption="Détail salle et capteurs")
-    add_metric_card(slide, "Vue", "Synthèse bâtiments", 1.15, 5.45, 2.0, SKY)
-    add_metric_card(slide, "Détail", "Capteurs par salle", 3.65, 5.45, 2.0, BLUE)
-    add_metric_card(slide, "Alertes", "Décision rapide", 6.15, 5.45, 2.0, DANGER)
-    add_metric_card(slide, "Prévisions", "Action anticipée", 8.65, 5.45, 2.0, SUCCESS)
+def slide_stack(prs):
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    set_background(slide, PALE)
+    add_header(slide, 12, "Implémentation technique", "Une stack cohérente pour IoT, data et intelligence.")
+    groups = [("Backend", "Django / ORM / Templates"), ("IoT", "MQTT / Mosquitto / Paho"), ("Data", "PostgreSQL / TimescaleDB"), ("Async", "Redis / Celery / Celery Beat"), ("ML", "Scikit-learn / Pandas / NumPy")]
+    y = 1.65
+    for i, (title, tech) in enumerate(groups):
+        add_text(slide, title, 1.1, y, 1.55, 0.26, size=18, color=NAVY if i != 4 else ORANGE, bold=True)
+        add_text(slide, tech, 3.0, y + 0.02, 7.7, 0.22, size=14.5, color=INK)
+        bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(1.1), Inches(y + 0.48), Inches(10.7), Inches(0.015))
+        solid(bar, LINE)
+        y += 0.88
+    add_text(slide, "Principe : séparer acquisition, traitement, persistance et restitution.", 2.0, 6.08, 9.3, 0.22, size=15, color=MUTED, align=PP_ALIGN.CENTER)
 
 
-def add_results_slide(prs):
-    slide = add_slide_shell(prs, 14, "Résultats obtenus", "Une plateforme fonctionnelle de monitoring intelligent.")
-    results = [
-        ("01", "Collecte MQTT", "Messages capteurs reçus et identifiés"),
-        ("02", "Qualité donnée", "Normalisation, validation et stockage"),
-        ("03", "Alertes métier", "Agents spécialisés opérationnels"),
-        ("04", "ML exploitable", "Anomalies et prévisions visibles"),
-    ]
-    for idx, (num, title, caption) in enumerate(results):
-        left = 0.95 + idx * 3.0
-        add_card(slide, left, 1.62, 2.45, 3.25, fill=WHITE if idx % 2 == 0 else ICE, line=LINE)
-        add_textbox(slide, num, left + 0.25, 1.93, 0.55, 0.28, size=16, color=SKY, bold=True)
-        add_textbox(slide, title, left + 0.25, 2.58, 1.85, 0.30, size=15.5, color=NAVY, bold=True)
-        add_textbox(slide, caption, left + 0.25, 3.12, 1.85, 0.56, size=11.5, color=MUTED)
-        add_tag(slide, "validé", left + 0.25, 4.22, 0.9, color=rgb("#DCFCE7"), text_color=SUCCESS)
-    add_card(slide, 2.0, 5.45, 9.35, 0.8, fill=NAVY, line=NAVY)
-    add_textbox(slide, "Message clé : une chaîne complète, de la donnée brute à l’aide à la décision opérateur.", 2.25, 5.68, 8.85, 0.20, size=13.5, color=WHITE, bold=True, align=PP_ALIGN.CENTER)
+def slide_interfaces(prs):
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    set_background(slide)
+    add_header(slide, 13, "Interface opérateur", "Deux vues clés pour la supervision quotidienne.")
+    add_image(slide, "dashboard", "dashbord_building.png", 0.68, 1.3, 5.9, 4.62, "Dashboard bâtiment")
+    add_image(slide, "room", "room_details_capteur.png", 6.76, 1.3, 5.9, 4.62, "Supervision salle et capteurs")
+    add_text(slide, "Vue synthétique + détail actionnable : l’opérateur comprend rapidement l’état du bâtiment.", 1.55, 6.28, 10.2, 0.23, size=15, color=NAVY, bold=True, align=PP_ALIGN.CENTER)
 
 
-def add_conclusion_slide(prs):
-    slide = add_slide_shell(prs, 15, "Conclusion et perspectives", "Bilan de la solution et ouvertures possibles.")
-    add_card(slide, 0.95, 1.55, 5.65, 4.6, fill=WHITE, line=LINE)
-    add_textbox(slide, "Conclusion", 1.28, 1.9, 1.65, 0.30, size=20, color=NAVY, bold=True)
-    add_multiline_text(slide, ["Plateforme complète de supervision intelligente", "Temps réel + agents métier + Machine Learning", "Interface opérateur claire et exploitable"], 1.3, 2.55, 4.55, 1.35, size=14, color=MUTED)
-    add_card(slide, 6.95, 1.55, 5.35, 4.6, fill=ICE, line=rgb("#BFDBFE"))
-    add_textbox(slide, "Perspectives", 7.28, 1.9, 1.75, 0.30, size=20, color=NAVY, bold=True)
-    add_multiline_text(slide, ["Déploiement sur capteurs physiques", "Notifications temps réel", "Dashboards analytiques avancés", "Optimisation énergétique & maintenance prédictive"], 7.3, 2.55, 4.2, 1.8, size=14, color=MUTED)
-    add_arrow(slide, 6.62, 3.55, 0.32, 0.22, SKY)
+def slide_results(prs):
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    set_background(slide, PALE)
+    add_header(slide, 14, "Résultats obtenus", "Une plateforme exploitable de bout en bout.", CYAN)
+    add_big_number(slide, "MQTT", "collecte capteurs", 1.0, 1.85, CYAN)
+    add_big_number(slide, "DB", "séries temporelles", 3.35, 1.85, BLUE)
+    add_big_number(slide, "Agents", "alertes métier", 5.72, 1.85, ORANGE)
+    add_big_number(slide, "ML", "anomalies + forecast", 8.25, 1.85, GREEN)
+    add_lines(slide, ["Données normalisées et validées", "Alertes contextualisées par agents", "Anomalies et prévisions présentées à l’opérateur", "Interface claire pour l’exploitation"], 2.15, 4.25, 8.9, 1.1, size=17, color=INK)
+    add_frame(slide, 2.4, 5.9, 8.55, 0.52, NAVY, NAVY)
+    add_text(slide, "Le projet transforme un flux capteur en décision opérationnelle.", 2.68, 6.08, 8.0, 0.15, size=13.5, color=WHITE, bold=True, align=PP_ALIGN.CENTER)
+
+
+def slide_conclusion(prs):
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    set_background(slide)
+    add_header(slide, 15, "Conclusion et perspectives", "Bilan et ouverture du projet.")
+    add_text(slide, "Conclusion", 1.0, 1.75, 2.2, 0.32, size=25, color=NAVY, bold=True)
+    add_lines(slide, ["Une plateforme complète de supervision intelligente", "Une chaîne data-driven de bout en bout", "Une interface pensée pour l’opérateur"], 1.04, 2.55, 4.55, 1.15, size=17, color=INK)
+    add_text(slide, "Perspectives", 7.15, 1.75, 2.4, 0.32, size=25, color=ORANGE, bold=True)
+    add_lines(slide, ["Capteurs physiques", "Notifications temps réel", "Dashboards analytiques", "Optimisation énergétique"], 7.18, 2.55, 4.1, 1.3, size=17, color=INK)
+    add_arrow(slide, 6.1, 3.15, 0.78, 0.26, CYAN)
+    add_text(slide, "Merci", 5.0, 5.55, 3.4, 0.5, size=34, color=NAVY, bold=True, align=PP_ALIGN.CENTER)
 
 
 def save_presentation_safely(prs, output_path):
-    """Save the presentation, with a Windows-friendly fallback if the file is locked.
-
-    PowerPoint locks an opened .pptx on Windows. In that situation, overwriting the
-    target path raises PermissionError. Instead of crashing, generate a timestamped
-    copy next to the expected output and explain how to recover the canonical name.
-    """
+    """Save the deck, with a Windows fallback when PowerPoint locks the file."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     try:
         prs.save(output_path)
@@ -503,21 +400,21 @@ def build_presentation():
     prs.slide_width = SLIDE_W
     prs.slide_height = SLIDE_H
 
-    add_title_slide(prs)
-    add_context_slide(prs)
-    add_problem_slide(prs)
-    add_objectives_slide(prs)
-    add_solution_slide(prs)
-    add_architecture_slide(prs)
-    add_pipeline_slide(prs)
-    add_roles_slide(prs)
-    add_agents_slide(prs)
-    add_anomaly_slide(prs)
-    add_forecast_slide(prs)
-    add_technical_slide(prs)
-    add_interfaces_slide(prs)
-    add_results_slide(prs)
-    add_conclusion_slide(prs)
+    slide_title(prs)
+    slide_context(prs)
+    slide_problem(prs)
+    slide_objectives(prs)
+    slide_solution(prs)
+    slide_architecture(prs)
+    slide_pipeline(prs)
+    slide_functional_model(prs)
+    slide_agents(prs)
+    slide_anomaly(prs)
+    slide_forecast(prs)
+    slide_stack(prs)
+    slide_interfaces(prs)
+    slide_results(prs)
+    slide_conclusion(prs)
 
     save_presentation_safely(prs, OUTPUT_PATH)
 
