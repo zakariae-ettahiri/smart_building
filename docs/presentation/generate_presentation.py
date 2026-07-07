@@ -5,6 +5,7 @@ Usage:
     python docs/presentation/generate_presentation.py
 """
 
+from datetime import datetime
 from pathlib import Path
 
 from pptx import Presentation
@@ -472,6 +473,31 @@ def add_conclusion_slide(prs):
     add_arrow(slide, 6.62, 3.55, 0.32, 0.22, SKY)
 
 
+def save_presentation_safely(prs, output_path):
+    """Save the presentation, with a Windows-friendly fallback if the file is locked.
+
+    PowerPoint locks an opened .pptx on Windows. In that situation, overwriting the
+    target path raises PermissionError. Instead of crashing, generate a timestamped
+    copy next to the expected output and explain how to recover the canonical name.
+    """
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        prs.save(output_path)
+        print(f"Présentation générée : {output_path}")
+        return output_path
+    except PermissionError:
+        fallback_path = output_path.with_name(
+            f"{output_path.stem}_{datetime.now().strftime('%Y%m%d_%H%M%S')}{output_path.suffix}"
+        )
+        prs.save(fallback_path)
+        print(
+            "Impossible d'écraser le fichier PowerPoint cible. "
+            "Fermez le fichier s'il est ouvert dans PowerPoint, puis relancez le script.\n"
+            f"Une copie a été générée ici : {fallback_path}"
+        )
+        return fallback_path
+
+
 def build_presentation():
     prs = Presentation()
     prs.slide_width = SLIDE_W
@@ -493,9 +519,7 @@ def build_presentation():
     add_results_slide(prs)
     add_conclusion_slide(prs)
 
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    prs.save(OUTPUT_PATH)
-    print(f"Présentation générée : {OUTPUT_PATH}")
+    save_presentation_safely(prs, OUTPUT_PATH)
 
 
 if __name__ == "__main__":

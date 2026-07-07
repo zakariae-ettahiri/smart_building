@@ -48,3 +48,13 @@ Animations sobres recommandées :
 - apparition séquentielle des blocs dans les slides **Architecture** et **Pipeline** ;
 - zoom léger ou fondu pour les captures d’écran ;
 - aucune animation excessive afin de conserver un rendu académique et professionnel.
+
+## Erreur `PermissionError` sous Windows
+
+Si PowerPoint affiche déjà le fichier généré, Windows peut empêcher le script de l'écraser et provoquer une erreur de permission.
+
+Solutions :
+
+1. fermer `docs/presentation/soutenance_smart_building_pfe.pptx` dans PowerPoint ;
+2. relancer la commande de génération ;
+3. si le fichier est encore verrouillé, le script crée automatiquement une copie horodatée dans `docs/presentation/`.
